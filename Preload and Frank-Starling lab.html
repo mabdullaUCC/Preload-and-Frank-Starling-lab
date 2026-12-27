@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Preload and Frank-Starling lab</title>
+<meta name="claude:search" content="Interactive physiology simulation of preload, afterload and contractility. Drag handles on a length-tension curve and a pressure-volume loop, watch a sarcomere and left ventricle respond, and read or listen to cause-and-effect explanations. Has seven background choices. Also known as a Frank-Starling simulator, cardiac PV loop simulator or ESPVR demo.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15131a);--pan:light-dark(#f4f2f0,#211e28);--ink:light-dark(#1b1a1e,#f3f0f5);--mut:light-dark(#57545d,#b9b3c0);--line:light-dark(#8b8790,#8b8594);--pre:light-dark(#1660b8,#7db8ff);--aft:light-dark(#7a3bb5,#cfa1ff);--con:light-dark(#0b7452,#5fd6a8);--sys:light-dark(#c62d2d,#ff8a80);--grid:none}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-bg]{color-scheme:light!important;--bg:#fff;--pan:#f4f2f0;--ink:#121114;--mut:#3b3940;--line:#68646d;--pre:#0b4a94;--aft:#642a9c;--con:#075a3e;--sys:#a81c1c}
+:root[data-bg=slide]{--bg:#d0eaf3;--pan:#f1f9fc}:root[data-bg=blush]{--bg:#ffe4df;--pan:#fff7f5}:root[data-bg=lemon]{--bg:#fbf3bd;--pan:#fffdf0}
+:root[data-bg=graph]{--pan:#fff;--grid:linear-gradient(#dbe7f1 1px,#0000 1px),linear-gradient(90deg,#dbe7f1 1px,#0000 1px)}
+:root[data-bg=night],:root[data-bg=chalk]{color-scheme:dark!important;--bg:#15131a;--pan:#211e28;--ink:#f6f4f8;--mut:#cdc8d3;--line:#a09aa9;--pre:#8cc1ff;--aft:#d6b0ff;--con:#6fe0b4;--sys:#ff9d94}
+:root[data-bg=chalk]{--bg:#1f3d36;--pan:#294b43}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--grid) 0 0/24px 24px var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1500px;margin:auto;padding:20px max(16px,2.5vw) 48px}
+h1{font-size:clamp(28px,3.4vw,40px);line-height:1.05;margin:0 0 6px}h2{font-size:21px;line-height:1.2;margin:0}p{margin:0}
+button,select{font:inherit;color:var(--ink);background:var(--pan);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 14px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+:focus-visible{outline:3px solid var(--pre);outline-offset:2px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+svg{display:block;width:100%}svg text{fill:var(--ink);font:14px Figtree,system-ui,sans-serif}svg .m{fill:var(--mut)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><main>
+<style>
+header{display:flex;flex-wrap:wrap;gap:14px 32px;justify-content:space-between;align-items:end;margin-bottom:14px}
+.sw{display:flex;flex-wrap:wrap;gap:6px}.sw button{min-width:44px;padding:0 10px;font-size:14px;display:flex;align-items:center;gap:7px}
+.sw i{width:18px;height:18px;border-radius:50%;border:1px solid var(--line)}
+</style>
+<header><div><h1>Preload and the Frank-Starling effect</h1><p>Drag the coloured handles on either figure. Drag the red ringed dot to step through the heartbeat.</p></div>
+<div id="bgb"><p style="font-size:14px;margin-bottom:4px" id="bgl">Background</p><div class="sw" id="sw" role="group" aria-labelledby="bgl"></div></div></header>
+<style>
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.fig{background:var(--pan);border-radius:12px;padding:14px 14px 8px}
+.fig>p{font-size:14px;color:var(--mut)}
+.h{cursor:grab;touch-action:none}.h:active{cursor:grabbing}.h:focus{outline:none}.h:focus-visible .r{stroke:var(--ink);stroke-width:4}
+.h text{font-weight:700;paint-order:stroke;stroke:var(--pan);stroke-width:5px}
+@media(max-width:760px){.figs{grid-template-columns:minmax(0,1fr)}}
+.nums{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px 20px;margin:16px 0;padding:0}
+.nums div{font-size:14px;color:var(--mut)}.nums b{display:block;font-size:clamp(22px,2.6vw,32px);line-height:1.15;color:var(--ink)}
+.sl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 28px;margin:12px 0}
+.sl label{display:flex;justify-content:space-between;font-weight:700}.sl input{width:100%;height:36px;margin:0}
+@media(max-width:600px){.nums{grid-template-columns:repeat(2,minmax(0,1fr))}.sl{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div class="bar" id="pre" style="margin-bottom:12px"></div>
+<div class="figs">
+<section class="fig"><h2>Length-tension curve</h2><p>Drag the blue dot or the green handle</p><div class="pl"><svg id="f1"></svg></div></section>
+<section class="fig"><h2>Pressure-volume loop</h2><p>Now: <span id="ph"></span></p><div class="pl"><svg id="f2"></svg></div></section>
+<div class="side">
+<section class="fig"><h2>Sarcomere</h2><p>Red myosin heads are well placed to bind. Grey ones are not.</p><svg id="f3" viewBox="0 0 480 170" role="img" aria-label="Sarcomere with actin sliding past myosin as the ventricle fills and ejects"></svg></section>
+<section class="fig"><h2>Left ventricle</h2><p>Cross-section, filling and ejecting in step with the loop.</p><svg id="f4" viewBox="0 0 480 170" role="img" aria-label="Left ventricle in cross-section"><circle id="ho" cx="150" cy="85" fill="#e58d80" stroke="var(--sys)" stroke-width="2"/><circle id="hi" cx="150" cy="85" fill="#9d2020"/><text id="hv" x="265" y="80" style="font-size:26px;font-weight:700"></text><text id="hp" x="265" y="108" style="font-size:18px"></text></svg></section>
+</div>
+</div>
+<div class="ctl">
+<div class="sl">
+<div><label for="e" style="color:var(--pre)">Preload (EDV) <span id="eo"></span></label><input id="e" type="range" min="70" max="180" style="accent-color:var(--pre)"></div>
+<div><label for="a" style="color:var(--aft)">Afterload <span id="ao"></span></label><input id="a" type="range" min="60" max="140" style="accent-color:var(--aft)"></div>
+<div><label for="c" style="color:var(--con)">Contractility <span id="co"></span></label><input id="c" type="range" min="60" max="140" style="accent-color:var(--con)"></div>
+</div>
+<div class="nums" id="nums"></div>
+</div>
+<style>
+.why{margin-top:32px}.why .bar{margin:12px 0}
+.now{font-size:19px;line-height:1.45;max-width:72ch}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:18px}
+.cards section{background:var(--pan);border-radius:12px;padding:16px}
+.cards header{align-items:center;margin:0;gap:8px;flex-wrap:nowrap}
+.cards ol{list-style:none;margin:10px 0;padding:0}
+.cards li{padding:8px 10px;border-radius:8px;position:relative;margin-bottom:16px;border:1px solid var(--line)}
+.cards li:not(:last-child)::after{content:"↓";position:absolute;left:50%;bottom:-20px;line-height:20px;font-weight:700}
+.say{outline:3px solid var(--sys);outline-offset:2px;border-radius:8px}
+.cards p{font-size:15px}
+@media(max-width:1000px){.cards{grid-template-columns:minmax(0,1fr)}}
+.bar label{display:flex;align-items:center;gap:8px;min-height:44px}.bar input[type=checkbox]{width:20px;height:20px}
+</style>
+<section class="why">
+<div class="bar"><h2>Cause and effect</h2><span class="tabs bar" id="tabs" role="group" aria-label="Explanation shown"></span><button id="ls" data-say="now">Listen to summary</button><button id="stop">Stop</button><label for="vo">Voice <select id="vo" style="max-width:190px"><option value="">Default</option></select></label><label for="ra">Speed <select id="ra"><option value=".8">Slow</option><option value="1" selected>Normal</option><option value="1.25">Fast</option></select></label><label><input type="checkbox" id="au"> Narrate each change</label></div>
+<p id="er" aria-live="polite" style="color:var(--sys)"></p>
+<p class="now" id="now" data-k="now0" aria-live="polite"></p>
+<div class="cards" id="cards"></div>
+<div class="ft"><p class="note">Simplified teaching model with typical adult values. Trust the directions of change, not the exact numbers. Each control is independent here. In the body they interact: for example, extra blood left behind by a high afterload raises preload on later beats.</p></div>
+</section>
+</main>
+<style>
+.side{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.why h2{font-size:24px;margin-right:8px}.tabs{display:none}.note{font-size:14px;color:var(--mut);margin-top:16px;max-width:90ch}
+@media(max-width:600px){.side{grid-template-columns:minmax(0,1fr)}}
+@media(min-width:1180px) and (min-height:600px){
+html,body{height:100%}
+main{height:100%;max-width:1900px;padding:10px 20px 8px;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+main>*{flex:none}main>.figs{flex:1 1 0;min-height:0;gap:10px;grid-template-columns:minmax(0,5fr) minmax(0,5fr) minmax(0,3fr);grid-template-rows:minmax(0,1fr)}
+button,select{min-height:34px;padding:0 10px;font-size:14px}
+header{margin:0;align-items:center;flex-wrap:nowrap}h1{font-size:23px;margin:0;white-space:nowrap}main>header>div>p{display:none}#pre{flex-wrap:nowrap;gap:6px}#pre button{white-space:nowrap}
+#bgb{display:flex;align-items:center;gap:8px;flex:none}#bgl{margin:0!important}.sw{flex-wrap:nowrap}.sw button{min-width:32px;min-height:32px;padding:0 6px}.ft{display:flex;gap:24px;align-items:center;justify-content:space-between;margin-top:6px}.sw span{display:none}
+#pre{margin:0!important}
+.fig{display:flex;flex-direction:column;min-height:0;padding:8px 12px 4px}.fig h2{font-size:17px;line-height:24px}.figs>.fig>p{position:absolute;right:12px;top:10px}.fig{position:relative}.side p{display:none}.fig>p{font-size:13px;line-height:1.3}
+.pl{flex:1;min-height:0;position:relative}.pl svg{position:absolute;inset:0}
+.side{grid-column:auto;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(2,minmax(0,1fr));gap:10px;min-height:0}.side svg{flex:1;min-height:0;height:0}.side svg text{font-size:20px!important}
+.ctl{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:24px;align-items:center}.sl,.nums{margin:0;gap:0 18px}.sl label{font-size:14px}.sl input{height:22px}.nums div{white-space:nowrap;font-size:13px;line-height:1.25}.nums b{font-size:21px}
+.why{margin:0}.why .bar{margin:0;gap:6px}.why h2{font-size:18px}.bar label{min-height:34px;font-size:14px}.tabs{display:flex}
+.now{font-size:15px;max-width:none;margin:4px 0}
+.cards{display:block;margin:0}.cards section{display:none;padding:8px 12px}.cards section.on{display:grid;grid-template-columns:150px minmax(0,1fr);gap:0 16px;align-items:center}
+.cards header{display:block}.cards header button{margin-top:6px}
+.cards ol{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:24px;margin:0;grid-row:span 2}
+.cards li{margin:0;padding:6px 9px;font-size:14px;line-height:1.35}
+.cards li:not(:last-child)::after{content:"→";left:auto;right:-20px;bottom:calc(50% - 10px)}
+.cards section>p{grid-column:1;grid-row:2;font-size:13px;line-height:1.3;margin-top:4px}
+.note{font-size:13px;margin:4px 0 0;max-width:none;line-height:1.3;margin:0}
+}
+</style>
+<script>
+{
+const $=i=>document.getElementById(i),R=Math.round,cl=(x,a,b)=>Math.min(b,Math.max(a,x)),V0=10;
+const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
+const SL=v=>2*Math.cbrt((v+60)/180),VL=s=>180*(s/2)**3-60;
+const F=s=>s<=2.25?Math.max(0,1-((2.25-s)/.65)**2):Math.max(0,1-((s-2.25)/.45)**2);
+const Pd=v=>1.2*Math.exp(.0175*v);
+const model=(e,a,c)=>{const E=2.5*c/100,A=1.7*a/100,es=(A*e+E*V0)/(E+A);return{e,a,c,E,A,es,sv:e-es,pe:E*(es-V0),s:SL(e),f:F(SL(e))*c/100,ef:(e-es)/e}};
+const N=model(120,100,100);let m=N,t=.3,run=!matchMedia('(prefers-reduced-motion:reduce)').matches,drag=null;
+const at=(m,t)=>{let v,p,n,k;
+ if(t<.5){k=t/.5;v=m.es+m.sv*(1-(1-k)**2);p=Pd(v);n='filling (mitral valve open)'}
+ else if(t<.58){k=(t-.5)/.08;v=m.e;p=Pd(v)+(Math.max(.72*m.pe,Pd(v))-Pd(v))*k;n='isovolumetric contraction (all valves closed)'}
+ else if(t<.86){k=(t-.58)/.28;const q=Math.max(.72*m.pe,Pd(m.e));v=m.e-m.sv*k;p=q+(m.pe-q)*k+.1*m.pe*Math.sin(Math.PI*k);n='ejection (aortic valve open)'}
+ else{k=(t-.86)/.14;v=m.es;p=m.pe+(Pd(v)-m.pe)*k;n='isovolumetric relaxation (all valves closed)'}
+ return{v,p,n}};
+const P=a=>'M'+a.map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join('L');
+const G={},one=matchMedia('(min-width:1180px) and (min-height:600px)');
+const geo=(id,x0,x1,y1)=>{const w=$(id).clientWidth||500,h=one.matches?Math.max(150,$(id).parentNode.clientHeight):cl(w*.74,300,560);$(id).setAttribute('viewBox',`0 0 ${w} ${h}`);$(id).style.height=h+'px';
+ const L=54,B=h-48,r=w-14,T=16;return G[id]={w,h,L,B,r,T,x:u=>L+(u-x0)/(x1-x0)*(r-L),y:u=>B-u/y1*(B-T),ix:q=>x0+(q-L)/(r-L)*(x1-x0),iy:q=>(B-q)/(B-T)*y1}};
+const axes=(g,xs,ys,xl,yl,fx)=>`<path d="M${g.L} ${g.T}V${g.B}H${g.r}" fill="none" stroke="var(--line)" stroke-width="1.5"/>`+xs.map(u=>`<text class="m" x="${g.x(u)}" y="${g.B+19}" text-anchor="middle">${fx(u)}</text>`).join('')+ys.map(u=>`<text class="m" x="${g.L-7}" y="${g.y(u)+5}" text-anchor="end">${u}</text>`).join('')+`<text x="${(g.L+g.r)/2}" y="${g.h-7}" text-anchor="middle">${xl}</text><text transform="translate(15 ${(g.T+g.B)/2}) rotate(-90)" text-anchor="middle">${yl}</text>`;
+const H=(id,col,lab,val,min,max)=>`<g class="h" id="${id}" tabindex="0" role="slider" aria-label="${lab}" aria-valuemin="${min}" aria-valuemax="${max}" aria-valuenow="${val}"><circle r="24" fill="transparent"/><circle class="r" r="11" fill="var(${col})" stroke="var(--pan)" stroke-width="2"/><text x="17" y="5" style="fill:var(${col})">${lab}</text></g>`;
+const curve=(g,a,b,k)=>{const r=[];for(let s=a;s<=b+.001;s+=.01)r.push([g.x(s),g.y(F(s)*k*100)]);return P(r)};
+const loop=(g,m)=>{const r=[];for(let i=0;i<200;i++){const q=at(m,i/200);r.push([g.x(q.v),g.y(q.p)])}return P(r)+'Z'};
+const SHELL={f1:`<g class="ax"></g><path class="b" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-dasharray="4 4"/><path class="q" fill="none" stroke="var(--pre)" stroke-width="1.5" stroke-dasharray="4 4"/><path class="k" fill="none" stroke="var(--sys)" stroke-width="3.5"/><path class="d" fill="none" stroke="var(--sys)" stroke-width="3" stroke-dasharray="8 6"/>`+H('c1','--con','Contractility',100,60,140)+H('p1','--pre','Preload',120,70,180),
+f2:`<defs><clipPath id="cp"><rect/></clipPath></defs><g class="ax"></g><g clip-path="url(#cp)"><path class="d" fill="none" stroke="var(--pre)" stroke-width="1.5"/><path class="b" fill="none" stroke="var(--line)" stroke-width="2" stroke-dasharray="4 4"/><path class="k" fill="var(--sys)" fill-opacity=".12" stroke="var(--sys)" stroke-width="3.5" stroke-linejoin="round"/><path class="E" fill="none" stroke="var(--con)" stroke-width="3"/><path class="A" fill="none" stroke="var(--aft)" stroke-width="2.5" stroke-dasharray="8 5"/></g>`+H('c2','--con','Contractility (ESPVR)',100,60,140)+H('a2','--aft','Afterload',100,60,140)+H('p2','--pre','Preload',120,70,180)+`<g class="h" id="bt" tabindex="0" role="slider" aria-label="Point in the heartbeat" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><circle r="24" fill="transparent"/><circle class="r" r="10" fill="var(--pan)" stroke="var(--sys)" stroke-width="5"/></g>`};
+for(const k in SHELL)$(k).innerHTML=SHELL[k];
+const set=(id,s,o)=>{const e=$(id).querySelector(s);for(const k in o)e.setAttribute(k,o[k])};
+const mv=(id,x,y,v)=>{$(id).setAttribute('transform',`translate(${x} ${y})`);$(id).setAttribute('aria-valuenow',v)};
+const draw=()=>{
+ let g=geo('f1',1.55,2.7,145);const k=m.c/100;
+ set('f1','.b',{d:curve(g,1.6,2.3,1)});set('f1','.k',{d:curve(g,1.6,2.3,k)});set('f1','.d',{d:curve(g,2.3,2.68,k)});
+ set('f1','.q',{d:`M${g.x(m.s)} ${g.B}V${g.y(m.f*100)}H${g.L}`});
+ $('f1').querySelector('.ax').innerHTML=axes(g,[1.6,1.8,2,2.2,2.4,2.6],[0,50,100],'Sarcomere length before contraction (µm)','Active force (%)',u=>u.toFixed(1));
+ mv('p1',g.x(m.s),g.y(m.f*100),m.e);mv('c1',g.x(2.45),g.y(F(2.45)*m.c),m.c);
+ $('c1').querySelector('text').setAttribute('x',-40);$('c1').querySelector('text').setAttribute('y',-19);
+ $('p1').querySelector('text').setAttribute('y',g.w<480?46:24);
+ g=geo('f2',0,215,265);
+ for(const[a,v]of Object.entries({x:g.L,y:g.T-6,width:g.r-g.L,height:g.B-g.T+6}))$('cp').firstChild.setAttribute(a,v);
+ $('f2').querySelector('.ax').innerHTML=axes(g,[0,50,100,150,200],g.h<260?[0,100,200]:[0,50,100,150,200,250],'Left ventricular volume (mL)','Pressure (mmHg)',u=>u);
+ set('f2','.b',{d:loop(g,N)});set('f2','.k',{d:loop(g,m)});
+ const dp=[];for(let v=10;v<=215;v+=5)dp.push([g.x(v),g.y(Pd(v))]);set('f2','.d',{d:P(dp)});
+ const X=V0+240/m.E;
+ set('f2','.E',{d:P([[g.x(V0),g.y(0)],[g.x(X),g.y(240)]])});
+ set('f2','.A',{d:P([[g.x(m.e),g.y(0)],[g.x(m.es),g.y(m.pe)]])});
+ mv('c2',g.x(X),g.y(240),m.c);mv('a2',g.x((m.e+m.es)/2),g.y(m.pe/2),m.a);mv('p2',g.x(m.e),g.y(0),m.e);
+ const ct=$('c2').querySelector('text'),lf=g.w<480&&X>90;ct.setAttribute('text-anchor',lf?'end':'start');ct.setAttribute('x',lf?-17:17);
+ $('p2').querySelector('text').setAttribute('y',-9);
+ beat()};
+const beat=()=>{const q=at(m,t),g=G.f2,s=SL(q.v);if(!g)return;
+ mv('bt',g.x(q.v),g.y(q.p),R(t*100));$('ph').textContent=q.n;
+ $('hi').setAttribute('r',Math.cbrt(q.v)*9.4);$('ho').setAttribute('r',Math.cbrt(q.v+130)*11.6);
+ $('hv').textContent=R(q.v)+' mL';$('hp').textContent=R(q.p)+' mmHg';
+ const X=u=>240+u*185,h=s/2,y=80,W=(d,c,w)=>`<path d="${d}" stroke="${c}" stroke-width="${w}"/>`;let o='';
+ o+=W(`M${X(-h)} ${y-24}H${X(1-h)}M${X(-h)} ${y+20}H${X(1-h)}`,'var(--pre)',4)+W(`M${X(h)} ${y-18}H${X(h-1)}M${X(h)} ${y+26}H${X(h-1)}`,'var(--pre)',4);
+ for(let u=.12;u<=.8;u+=.07)for(const d of[-1,1])o+=W(`M${X(d*u)} ${y-14}V${y+14}`,u>1-h&&u<h?'var(--sys)':'var(--line)',4);
+ o+=W(`M${X(-.8)} ${y}H${X(.8)}`,'var(--aft)',9)+W(`M${X(-h)} 38V122M${X(h)} 38V122`,'var(--ink)',5);
+ o+=`<text x="${X(-h)}" y="28" text-anchor="middle">Z line</text><text x="${X(h)}" y="28" text-anchor="middle">Z line</text><text x="240" y="40" text-anchor="middle" style="fill:var(--pre)">Actin</text><text x="240" y="130" text-anchor="middle" style="fill:var(--aft)">Myosin</text><text x="240" y="160" text-anchor="middle" style="font-size:18px;font-weight:700">${s.toFixed(2)} µm</text>`;
+ $('f3').innerHTML=o};
+const words=()=>{
+ const pu=m.e>=120,au=m.a>=100,cu=m.c>=100,p=model(m.e,100,100),a=model(120,m.a,100),c=model(120,100,m.c);
+ const by=x=>{const d=R(x.sv)-R(N.sv);return d?`${d>0?'rises':'falls'} by ${Math.abs(d)} mL`:'changes very little'};
+ const still=(on,x)=>on?'Stroke volume '+by(x)+' from this change alone.':'';
+ const cards=[
+ {k:'e',n:'Preload',col:'--pre',on:m.e!==120,up:pu,li:[
+  pu?'More blood returns to the heart, so end-diastolic volume rises.':'Less blood returns to the heart, so end-diastolic volume falls.',
+  `The filling ventricle ${pu?'stretches':'stretches less, leaving'} its sarcomeres ${pu?'further':'shorter'} before they contract${m.e!==120?`: ${m.s.toFixed(2)} µm instead of ${N.s.toFixed(2)} µm`:''}.`,
+  pu?'Actin and myosin line up better, and troponin C becomes more sensitive to calcium. More cross-bridges form.':'Actin filaments crowd over each other, and troponin C is less sensitive to calcium. Fewer cross-bridges form.',
+  `Force of contraction ${pu?'rises':'falls'}.`,
+  `The ventricle ejects ${pu?'more':'less'}. ${still(m.e!==120,p)} The ESPVR stays where it is.`],
+  x:pu?'Seen with: intravenous fluids, raising the legs.':'Seen with: bleeding, dehydration, standing up quickly.'},
+ {k:'a',n:'Afterload',col:'--aft',on:m.a!==100,up:au,li:[
+  `The load the ventricle must eject against ${au?'rises':'falls'}.`,
+  au?'The ventricle must build more pressure to open the aortic valve and keep blood moving.':'The aortic valve opens at a lower pressure.',
+  au?'More of the force goes into pressure, so the muscle fibres shorten less.':'Less force goes into pressure, so the muscle fibres shorten more.',
+  `${au?'More':'Less'} blood is left behind: end-systolic volume ${au?'rises':'falls'}.`,
+  `Stroke volume ${m.a!==100?by(a)+' from this change alone':au?'falls':'rises'}. The end-systolic corner slides ${au?'up':'down'} the ESPVR, but the line itself does not move.`],
+  x:au?'Seen with: high blood pressure, aortic stenosis.':'Seen with: vasodilator drugs, septic shock.'},
+ {k:'c',n:'Contractility',col:'--con',on:m.c!==100,up:cu,li:[
+  cu?'Sympathetic drive or an inotropic drug raises the calcium released in each beat.':'Less calcium is released in each beat, or the muscle is damaged.',
+  `${cu?'More':'Fewer'} cross-bridges form at the same sarcomere length.`,
+  `Force ${cu?'rises':'falls'} without any change in stretch, so the whole length-tension curve moves ${cu?'up':'down'}.`,
+  `The ESPVR becomes ${cu?'steeper':'flatter'}, and the ventricle empties ${cu?'further':'less'}.`,
+  `Stroke volume and ejection fraction ${cu?'rise':'fall'}. ${still(m.c!==100,c)}`],
+  x:cu?'Seen with: exercise, adrenaline, dobutamine.':'Seen with: heart failure, beta blockers, after a heart attack.'}];
+ const ch=cards.filter(q=>q.on),d=R(m.sv)-R(N.sv);
+ const L=ch.map(q=>`${q.n.toLowerCase()} is ${q.up?'up':'down'}`);let s=L.length>1?L.slice(0,-1).join(', ')+' and '+L.at(-1):L[0]||'';
+ s=s?s[0].toUpperCase()+s.slice(1)+`. Stroke volume is ${R(m.sv)} mL, ${d?Math.abs(d)+' mL '+(d>0?'more':'less')+' than normal':'the same as normal'}. `+(m.c===100?'The ESPVR has not moved, so contractility is the same.':`The ESPVR is ${m.c>100?'steeper':'flatter'}, which is the sign of a real change in contractility.`):`This is a normal beat, with a stroke volume of ${R(m.sv)} mL. Drag a handle to change it. The cards below show what happens when each factor rises.`;
+ return{now:s,cards}};
+let W;
+const cards0=['e','a','c'];
+$('cards').innerHTML=cards0.map(k=>`<section><header><h2 id="t${k}"></h2><button data-say="${k}">Listen</button></header><ol>${[0,1,2,3,4].map(i=>`<li data-k="${k}${i}"></li>`).join('')}</ol><p data-k="${k}5"></p></section>`).join('');
+const K=k=>document.querySelector(`[data-k="${k}"]`);
+const presets=[['Normal',120,100,100],['Preload up',160,100,100],['Preload down',80,100,100],['Afterload up',120,135,100],['Contractility up',120,100,135],['Exercise',150,85,135],['Weak heart',165,115,62]];
+$('pre').innerHTML=presets.map((p,i)=>`<button data-i="${i}">${p[0]}</button>`).join('')+'<button id="pl"></button>';
+const NU=['Sarcomere length','Force','End-systolic vol.','Stroke volume','Ejection fraction'];
+$('nums').innerHTML=NU.map((n,i)=>`<div>${n}<b id="n${i}"></b></div>`).join('');
+const show=()=>{W=words();
+ $('eo').textContent=m.e+' mL';$('ao').textContent=m.a+'%';$('co').textContent=m.c+'%';
+ $('e').value=m.e;$('a').value=m.a;$('c').value=m.c;
+ [m.s.toFixed(2)+' µm',R(m.f*100)+'%',R(m.es)+' mL',R(m.sv)+' mL',R(m.ef*100)+'%'].forEach((v,i)=>$('n'+i).textContent=v);
+ $('now').textContent=W.now;
+ for(const q of W.cards){const h=$('t'+q.k);h.textContent=q.n+(q.up?' up':' down');h.style.color=`var(${q.col})`;q.li.forEach((s,i)=>K(q.k+i).textContent=s);K(q.k+5).textContent=q.x}
+ document.querySelectorAll('[data-i]').forEach(b=>{const p=presets[b.dataset.i];b.setAttribute('aria-pressed',p[1]===m.e&&p[2]===m.a&&p[3]===m.c)});
+ draw()};
+let timer,tab='e';
+$('tabs').innerHTML=[['e','Preload'],['a','Afterload'],['c','Contractility']].map(x=>`<button data-t="${x[0]}">${x[1]}</button>`).join('');
+const pick=k=>{tab=k;for(const q of cards0)$('t'+q).closest('section').classList.toggle('on',q===k);document.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===k))};
+const go=(e,a,c)=>{const n=model(R(cl(e,70,180)),R(cl(a,60,140)),R(cl(c,60,140)));if(n.e===m.e&&n.a===m.a&&n.c===m.c)return;const ch=['e','a','c'].filter(k=>n[k]!==m[k]);if(ch.length===1)pick(ch[0]);m=n;hush();show();store.set('fs-v',[m.e,m.a,m.c].join());clearTimeout(timer);if($('au').checked)timer=setTimeout(()=>say('now'),800)};
+const syn=window.speechSynthesis;let keep=[],wd;
+const hush=()=>{clearTimeout(wd);keep.forEach(u=>u.onstart=u.onend=u.onerror=null);keep=[];try{syn?.cancel()}catch{}document.querySelectorAll('.say').forEach(e=>e.classList.remove('say'))};
+const spoken=s=>s.replace(/µm/g,'micrometres').replace(/mL/g,'millilitres').replace(/ESPVR/g,'E S P V R line');
+const bad=()=>{$('er').textContent='No speech started. This browser may have no voice installed or may block it here. Try Chrome, Edge or Safari, and check the sound is on.'};
+const say=k=>{hush();$('er').textContent='';if(!syn||!window.SpeechSynthesisUtterance)return bad();
+ const c=W.cards.find(q=>q.k===k),items=c?[...c.li.map((s,i)=>[k+i,(i?'':c.n+(c.up?' up. ':' down. '))+s]),[k+5,c.x]]:[['now0',W.now]];
+ const v=syn.getVoices().find(x=>x.voiceURI===$('vo').value);
+ keep=items.map(([id,s])=>{const u=new SpeechSynthesisUtterance(spoken(s));u.lang=v?v.lang:'en-GB';if(v)u.voice=v;u.rate=+$('ra').value;
+  u.onstart=()=>{clearTimeout(wd);$('er').textContent='';document.querySelectorAll('.say').forEach(e=>e.classList.remove('say'));K(id).classList.add('say')};u.onend=()=>K(id).classList.remove('say');u.onerror=()=>{hush();bad()};return u});
+ wd=setTimeout(bad,3500);keep.forEach(u=>syn.speak(u))};
+const voices=()=>{const s=$('vo'),o=s.value,l=syn.getVoices().filter(v=>v.lang.startsWith('en'));s.replaceChildren(new Option('Default',''),...l.map(v=>new Option(v.name,v.voiceURI)));if(l.some(v=>v.voiceURI===o))s.value=o};
+if(syn){voices();syn.addEventListener?.('voiceschanged',voices)}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.t){hush();pick(b.dataset.t)}
+ if(b.dataset.say)say(b.dataset.say);
+ if(b.dataset.i){const p=presets[b.dataset.i];go(...p.slice(1));const w=[['e',p[1]!==120],['a',p[2]!==100],['c',p[3]!==100]].filter(x=>x[1]);if(w.length)pick(w.length>1?'c':w[0][0])}
+ if(b.dataset.b){document.documentElement.dataset.bg=b.dataset.b;store.set('fs-bg',b.dataset.b);bgs()}});
+$('stop').onclick=()=>{clearTimeout(timer);hush()};
+$('e').oninput=()=>go(+$('e').value,m.a,m.c);$('a').oninput=()=>go(m.e,+$('a').value,m.c);$('c').oninput=()=>go(m.e,m.a,+$('c').value);
+const act={
+ p1:(x,y)=>go(VL(cl(G.f1.ix(x),1.6,2.4)),m.a,m.c),
+ c1:(x,y)=>go(m.e,m.a,G.f1.iy(y)/F(2.45)),
+ p2:(x,y)=>go(G.f2.ix(x),m.a,m.c),
+ c2:(x,y)=>go(m.e,m.a,240/Math.max(1,G.f2.ix(x)-V0)/2.5*100),
+ a2:(x,y)=>go(m.e,Math.max(0,G.f2.iy(y))/Math.max(3,m.e-G.f2.ix(x))/1.7*100,m.c),
+ bt:(x,y)=>{let b=1e9;for(let i=0;i<400;i++){const q=at(m,i/400),d=(G.f2.x(q.v)-x)**2+(G.f2.y(q.p)-y)**2;if(d<b){b=d;t=i/400}}beat()}};
+const key={p1:d=>go(m.e+d,m.a,m.c),p2:d=>go(m.e+d,m.a,m.c),c1:d=>go(m.e,m.a,m.c+d),c2:d=>go(m.e,m.a,m.c+d),a2:d=>go(m.e,m.a+d,m.c),bt:d=>{play(false);t=(t+d/100+1)%1;beat()}};
+for(const id in act){const h=$(id),svg=h.ownerSVGElement;
+ const pos=e=>{const b=svg.getBoundingClientRect(),g=G[svg.id];return[(e.clientX-b.left)*g.w/b.width,(e.clientY-b.top)*g.h/b.height]};
+ let off;
+ h.addEventListener('pointerdown',e=>{e.preventDefault();const[x,y]=pos(e);let best=1e9;
+  for(const n of svg.querySelectorAll('.h')){const q=n.getAttribute('transform').match(/-?[\d.]+/g),d=Math.hypot(x-q[0],y-q[1]);if(d<best&&(d<26||n===h)){best=d;drag=n.id;off=[x-q[0],y-q[1]]}}
+  $(drag).focus({preventScroll:true});h.setPointerCapture(e.pointerId);if(drag==='bt')play(false)});
+ h.addEventListener('pointermove',e=>{if(!drag||!h.hasPointerCapture(e.pointerId))return;const[x,y]=pos(e);act[drag](x-off[0],y-off[1])});
+ for(const n of['pointerup','pointercancel'])h.addEventListener(n,()=>drag=null);
+ h.addEventListener('keydown',e=>{const d={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[e.key];if(d){e.preventDefault();key[id](d*(e.shiftKey?10:2))}})}
+let last=0;
+const tick=n=>{if(!run)return;if(last)t=(t+Math.min(n-last,60)/3200)%1;last=n;beat();requestAnimationFrame(tick)};
+const play=on=>{if(on===run&&last)return;run=on;$('pl').textContent=run?'Pause heartbeat':'Play heartbeat';last=0;if(run)requestAnimationFrame(tick)};
+$('pl').onclick=()=>play(!run);
+const B=[['white','White','#fff'],['slide','Slide blue','#d0eaf3'],['blush','Blush','#ffe4df'],['lemon','Lemon','#fbf3bd'],['graph','Graph paper','repeating-linear-gradient(90deg,#fff 0 4px,#a9c8e0 4px 5px)'],['chalk','Chalkboard','#1f3d36'],['night','Night','#15131a']];
+$('sw').innerHTML=B.map(b=>`<button data-b="${b[0]}" title="${b[1]}" aria-label="${b[1]} background"><i style="background:${b[2]}"></i><span>${b[1]}</span></button>`).join('');
+const bgs=()=>document.querySelectorAll('[data-b]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.b===document.documentElement.dataset.bg));
+const sb=store.get('fs-bg');if(B.some(b=>b[0]===sb))document.documentElement.dataset.bg=sb;bgs();
+const sv=(store.get('fs-v')||'').split(',').map(Number);if(sv.length===3&&sv.every(n=>n>=60&&n<=180))m=model(cl(sv[0],70,180),cl(sv[1],60,140),cl(sv[2],60,140));
+const place=()=>{const h=document.querySelector('main>header');if(one.matches){h.append($('pre'));document.querySelector('.ft').append($('bgb'))}else{h.append($('bgb'));h.after($('pre'))}};place();one.addEventListener('change',()=>{place();draw()});
+pick('e');show();const st=run;run=!st;play(st);
+let lw='';const ro=new ResizeObserver(()=>{const q=$('f1').parentNode,w=q.clientWidth+(one.matches?'x'+q.clientHeight:'');if(w!==lw){lw=w;draw()}});ro.observe($('f1').parentNode);
+addEventListener('pagehide',hush);
+}
+</script></body></html>
